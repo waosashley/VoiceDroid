@@ -1,0 +1,14 @@
+<resources>
+    <!-- Shown first in the Apps tab and recommended in Vector. Nothing is hooked until the user says so. -->
+    <string-array name="suggested_apps" translatable="false">
+        <item>com.whatsapp</item>
+        <item>com.whatsapp.w4b</item>
+        <item>org.telegram.messenger</item>
+        <item>com.discord</item>
+        <item>com.facebook.orca</item>
+        <item>com.instagram.android</item>
+        <item>org.thoughtcrime.securesms</item>
+        <item>com.zhiliaoapp.musically</item>
+        <item>com.snapchat.android</item>
+    </string-array>
+</resources>
