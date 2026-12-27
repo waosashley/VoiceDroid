@@ -80,8 +80,10 @@ class ScreensTest {
     @Test fun choiceReachesTheHookSide() {
         rule.runOnUiThread { rule.activity.store.run { turn(true); select("robot"); setAppVoice("com.example", "original") } }
         val f = { BridgeConfig.parse(rule.activity.getSharedPreferences(BridgeConfig.PREFS, 0).getString(BridgeConfig.KEY, null)) }
-        rule.waitUntil(5000) { f().forPackage("x")?.get(Param.ROBOT_HZ) == 110f }
+        // Each change is written in the background, in order: wait for the last one.
+        rule.waitUntil(15000) { "com.example" in f().perApp }
         assertNull(f().forPackage("com.example"))
+        assertEquals(110f, f().forPackage("x")?.get(Param.ROBOT_HZ))
     }
 
     @Test fun presetIdsAreUnique() = assertEquals(Presets.all.size, Presets.all.map { it.id }.toSet().size)
