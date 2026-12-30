@@ -46,8 +46,8 @@ La voz se retrasa unos 40 ms cuando cambia el tono.
 | | |
 |---|---|
 | **No puede enviar nada** | No pide el permiso `INTERNET`. Míralo en [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) o en los permisos de la app instalada. |
-| **Todo lo que hace con root** | Está en un solo archivo: [`Root.kt`](app/src/main/java/com/waos/voicedroid/system/Root.kt). Mira qué módulos hay, cambia la lista de apps de Vector y reinicia apps. |
-| **Todo lo que hace dentro de otras apps** | [`HookEntry.kt`](app/src/main/java/com/waos/voicedroid/hook/HookEntry.kt) y [`hooks.cpp`](app/src/main/cpp/hooks.cpp): solo modifica el audio del micrófono, en memoria, y solo en las apps que tú elijas. |
+| **Todo lo que hace con root** | Está en un solo archivo: [`Root.kt`](app/src/main/java/io/github/waosashley/voicedroid/system/Root.kt). Mira qué módulos hay, cambia la lista de apps de Vector y reinicia apps. |
+| **Todo lo que hace dentro de otras apps** | [`HookEntry.kt`](app/src/main/java/io/github/waosashley/voicedroid/hook/HookEntry.kt) y [`hooks.cpp`](app/src/main/cpp/hooks.cpp): solo modifica el audio del micrófono, en memoria, y solo en las apps que tú elijas. |
 | **El APK sale de este código** | GitHub lo compila a la vista de todos en la pestaña *Actions* y publica su SHA-256. |
 
 Sin anuncios, sin rastreadores, sin cuentas. Tu voz nunca se guarda.

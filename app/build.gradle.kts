@@ -5,12 +5,12 @@ plugins {
 }
 
 android {
-    namespace = "com.waos.voicedroid"
+    namespace = "io.github.waosashley.voicedroid"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.waos.voicedroid"
+        applicationId = "io.github.waosashley.voicedroid"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

@@ -7,7 +7,7 @@
 #include "hooks.h"
 #include "live.h"
 
-#define JNI(ret, name) extern "C" JNIEXPORT ret JNICALL Java_com_waos_voicedroid_audio_NativeDsp_##name
+#define JNI(ret, name) extern "C" JNIEXPORT ret JNICALL Java_io_github_waosashley_voicedroid_audio_NativeDsp_##name
 
 namespace {
 vd::Params readParams(JNIEnv* env, jfloatArray a) {

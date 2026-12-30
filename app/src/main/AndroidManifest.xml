@@ -8,8 +8,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Only an app signed with the same key can hold it: stops other apps from controlling the hooks. -->
-    <permission android:name="com.waos.voicedroid.permission.CONTROL" android:protectionLevel="signature" />
-    <uses-permission android:name="com.waos.voicedroid.permission.CONTROL" />
+    <permission android:name="io.github.waosashley.voicedroid.permission.CONTROL" android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.waosashley.voicedroid.permission.CONTROL" />
 
     <application
         android:allowBackup="true"
