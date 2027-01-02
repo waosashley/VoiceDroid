@@ -5,11 +5,14 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import io.github.waosashley.voicedroid.core.BridgeConfig
 import io.github.waosashley.voicedroid.core.Param
 import io.github.waosashley.voicedroid.core.Presets
+import io.github.waosashley.voicedroid.data.SettingsFile
+import io.github.waosashley.voicedroid.system.ModuleStatus
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +56,11 @@ class ScreensTest {
         rule.runOnIdle { assertEquals(1, s.custom.size); assertEquals(s.custom[0].id, s.currentId) }
         picture("2-estudio")
 
+        rule.onNodeWithText("Sonidos").performClick()
+        rule.waitUntil(30000) { !rule.activity.sounds.busy }
+        rule.runOnIdle { assertEquals(9, rule.activity.sounds.list.size) }
+        picture("5-sonidos")
+
         rule.onNodeWithText("Ayuda").performClick()
         rule.onNodeWithText("Puesta en marcha").assertExists()
         picture("4-ayuda")
@@ -67,7 +75,7 @@ class ScreensTest {
                 if (label != "Notas") requestedPermissions = arrayOf(Manifest.permission.RECORD_AUDIO)
             })
         rule.mainClock.autoAdvance = false   // this screen refreshes for ever
-        rule.runOnUiThread { rule.activity.go(2) }
+        rule.runOnUiThread { rule.activity.go(MainActivity.TAB_APPS) }
         fun seen(t: String) = rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
         rule.waitUntil(15000) { rule.mainClock.advanceTimeByFrame(); seen("WhatsApp") }
         assertTrue(seen("Llamadas"))
@@ -84,6 +92,39 @@ class ScreensTest {
         rule.waitUntil(15000) { "com.example" in f().perApp }
         assertNull(f().forPackage("com.example"))
         assertEquals(110f, f().forPackage("x")?.get(Param.ROBOT_HZ))
+    }
+
+    /** The framework moves the SharedPreferences folder when the module becomes active. */
+    @Test fun settingsSurviveActivation() {
+        rule.runOnUiThread { rule.activity.store.run { setSpeaker(123f); saveVoice(find("robot")!!.copy(id = "my_x")) } }
+        File(rule.activity.dataDir, "shared_prefs").deleteRecursively()
+        val again = SettingsFile.open(rule.activity)
+        assertEquals(123f, again.getFloat("pitch", 0f))
+        assertTrue(again.getString("custom", "")!!.contains("my_x"))
+    }
+
+    @Test fun oldSettingsAreMigrated() {
+        val c = rule.activity
+        File(c.filesDir, "settings.json").delete()
+        c.getSharedPreferences("app", 0).edit().putFloat("pitch", 99f).putBoolean("enabled", true).putStringSet("favorites", setOf("a", "b")).commit()
+        SettingsFile.open(c)
+        val s = SettingsFile.open(c)
+        assertEquals(99f, s.getFloat("pitch", 0f)); assertTrue(s.getBoolean("enabled", false)); assertEquals(setOf("a", "b"), s.getStringSet("favorites", null))
+    }
+
+    @Test fun soundsReachTheSharedFolder() {
+        val dir = File(rule.activity.cacheDir, "shared_by_framework").apply { mkdirs() }
+        ModuleStatus.sharedDir = dir
+        try {
+            val b = rule.activity.sounds
+            // The simulated main thread only advances when told to.
+            rule.waitUntil(30000) { shadowOf(Looper.getMainLooper()).idle(); !b.busy }
+            val first = b.list.first()
+            rule.runOnUiThread { b.delete(first) }   // also refreshes the folder
+            rule.waitUntil(15000) { dir.list()!!.size == 8 }
+            assertFalse(File(dir, BridgeConfig.soundFile(first.id)).exists())
+            assertTrue(dir.listFiles()!!.all { it.length() in 1000..6_000_000 })
+        } finally { ModuleStatus.sharedDir = null }
     }
 
     @Test fun presetIdsAreUnique() = assertEquals(Presets.all.size, Presets.all.map { it.id }.toSet().size)

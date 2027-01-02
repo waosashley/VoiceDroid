@@ -1,0 +1,4 @@
+<data-extraction-rules>
+    <!-- Sounds would exceed the 25 MB cloud limit and stop the voices from being saved. -->
+    <cloud-backup><exclude domain="file" path="sounds/" /></cloud-backup>
+</data-extraction-rules>

@@ -1,5 +1,6 @@
 package io.github.waosashley.voicedroid
 
+import io.github.waosashley.voicedroid.audio.SoundBoard
 import io.github.waosashley.voicedroid.core.*
 import io.github.waosashley.voicedroid.system.Root
 import org.junit.Assert.*
@@ -51,6 +52,16 @@ class CoreTest {
         val found = Regex("""\{([^}]+)\}""").findAll(ranges).map { m -> m.groupValues[1].split(',').map { it.trim().removeSuffix("f").toFloat() } }.toList()
         assertEquals(Param.entries.map { listOf(it.min, it.max, it.neutral) }, found)
     }
+
+    @Test fun importedSoundsAreConverted() {
+        val out = SoundBoard.convert(FloatArray(44100) { kotlin.math.sin(2 * Math.PI * 441 * it / 44100).toFloat() * 0.1f }, 44100, 44100)
+        assertEquals(48000, out.size)
+        assertEquals(0.8, out.maxOf { it.toInt() } / 32767.0, 0.01)
+        assertEquals(441, (1 until out.size).count { out[it - 1] < 0 && out[it] >= 0 }.toInt(), 1)
+        assertEquals(48000 * 60, SoundBoard.convert(FloatArray(8000 * 70), 8000 * 70, 8000).size)
+    }
+
+    private fun assertEquals(a: Int, b: Int, tolerance: Int) = assertTrue("$a vs $b", kotlin.math.abs(a - b) <= tolerance)
 
     @Test fun rootOutputIsUnderstood() {
         val i = Root.parse("uid=0\nsu=3.0.0:KernelSU\nksu=1\ncli=1\nmod=rezygisk|ReZygisk v1.0\nmod=zygisk_vector|Vector v2.2\n")

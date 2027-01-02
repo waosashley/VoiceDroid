@@ -12,6 +12,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.SystemClock
 import io.github.waosashley.voicedroid.BuildConfig
 import io.github.waosashley.voicedroid.audio.NativeDsp
 import io.github.waosashley.voicedroid.core.BridgeConfig
@@ -23,7 +24,9 @@ import de.robv.android.xposed.XSharedPreferences
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
+import java.io.File
 import java.nio.ByteBuffer
+import java.util.concurrent.Executors
 
 /**
  * Entry point that LSPosed / Vector runs inside the apps chosen by the user, and only in those.
@@ -36,9 +39,9 @@ class HookEntry : IXposedHookLoadPackage {
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         if (lpparam.packageName == BuildConfig.APPLICATION_ID) {
             // Our own app: only tell it that the module is active.
-            XposedHelpers.setStaticBooleanField(
-                XposedHelpers.findClass("io.github.waosashley.voicedroid.system.ModuleStatus", lpparam.classLoader), "active", true
-            )
+            val status = XposedHelpers.findClass("io.github.waosashley.voicedroid.system.ModuleStatus", lpparam.classLoader)
+            XposedHelpers.setStaticBooleanField(status, "active", true)
+            XposedHelpers.setStaticObjectField(status, "sharedDir", prefs.file.parentFile)
             return
         }
         // A process can host several packages; the first one is the app the user chose.
@@ -120,7 +123,7 @@ class HookEntry : IXposedHookLoadPackage {
         XposedHelpers.findAndHookMethod(AudioRecord::class.java, "read", *types, object : XC_MethodHook() {
             override fun afterHookedMethod(param: MethodHookParam) {
                 val n = param.result as? Int ?: return
-                if (n > 0 && active) change(param, n)
+                if (n > 0 && (active || SystemClock.elapsedRealtime() < soundUntil)) change(param, n)
             }
         })
     }
@@ -134,7 +137,7 @@ class HookEntry : IXposedHookLoadPackage {
                 if (registered) return
                 registered = true
                 runCatching {
-                    val filter = IntentFilter(BridgeConfig.ACTION_SYNC)
+                    val filter = IntentFilter(BridgeConfig.ACTION_SYNC).apply { addAction(BridgeConfig.ACTION_SOUND) }
                     // Only VoiceDroid holds this signature permission, so nobody else can send this.
                     if (Build.VERSION.SDK_INT >= 33)
                         app.registerReceiver(receiver, filter, BridgeConfig.PERMISSION, null, Context.RECEIVER_EXPORTED)
@@ -147,6 +150,7 @@ class HookEntry : IXposedHookLoadPackage {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BridgeConfig.ACTION_SOUND) return sound(intent)
             refresh()
             @Suppress("DEPRECATION")
             val reply = intent.getParcelableExtra<PendingIntent>(BridgeConfig.EXTRA_REPLY) ?: return
@@ -168,6 +172,24 @@ class HookEntry : IXposedHookLoadPackage {
         private var processName = ""
         private var nativeHooks = 0
         @Volatile private var active = false
+        /** Until when the soundboard may have something to say; the exact end is up to the native side. */
+        @Volatile private var soundUntil = 0L
+        private val loader by lazy { Executors.newSingleThreadExecutor() }
+
+        private fun sound(intent: Intent) {
+            val id = intent.getStringExtra(BridgeConfig.EXTRA_SOUND)
+            if (id == null) {
+                soundUntil = 0
+                NativeDsp.stopSound()
+            } else if (BridgeConfig.isSoundId(id)) loader.execute {
+                runCatching {
+                    val file = File(prefs.file.parentFile, BridgeConfig.soundFile(id))
+                    if (NativeDsp.playSound(file.path, intent.getFloatExtra(BridgeConfig.EXTRA_GAIN, 1f)))
+                        soundUntil = SystemClock.elapsedRealtime() + 65_000
+                }.onFailure(XposedBridge::log)
+            }
+        }
+
         private val prefs by lazy { XSharedPreferences(BuildConfig.APPLICATION_ID, BridgeConfig.PREFS) }
 
         private fun refresh() {

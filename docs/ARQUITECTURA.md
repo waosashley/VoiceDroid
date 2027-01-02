@@ -27,6 +27,9 @@ Los hooks nativos usan la interfaz `native_init` de Vector. Si alguno no se pued
 - **Aviso de cambio**: un broadcast sin datos, protegido por un permiso de firma, para que ninguna otra app pueda controlar los hooks.
 - **Respuesta**: un `PendingIntent` con el que cada app dice qué hooks tiene y cuánto audio ha procesado. Es solo informativo.
 
+- **Sonidos**: la app los guarda ya descodificados y los copia a la carpeta que Vector comparte con las apps elegidas. Un broadcast con el mismo permiso de firma dice cuál tocar, y `live.cpp` lo mezcla con el micrófono. Si nadie está grabando, se descarta.
+- **Ajustes propios**: en `files/settings.json` y no en `SharedPreferences`, porque Vector traslada esa carpeta a un sitio compartido al activar el módulo.
+
 ## Añadir cosas
 - **Una voz**: una línea en `Presets.kt` y su nombre en los dos `strings.xml`.
 - **Un control**: al final de `Param` en `voice_engine.h` y `VoiceParams.kt`, su rango en `kRanges` y su sitio en `StudioScreen.kt`. Una prueba comprueba que ambas listas coinciden.

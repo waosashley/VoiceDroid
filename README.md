@@ -7,6 +7,7 @@ Cambiador de voz en tiempo real para Android, como módulo de **Vector (LSPosed)
 <p>
   <img src="docs/img/1-voces.png" width="24%" alt="Voces">
   <img src="docs/img/2-estudio.png" width="24%" alt="Estudio">
+  <img src="docs/img/5-sonidos.png" width="24%" alt="Sonidos">
   <img src="docs/img/3-apps.png" width="24%" alt="Apps">
   <img src="docs/img/4-ayuda.png" width="24%" alt="Ayuda">
 </p>
@@ -18,6 +19,7 @@ Cambiador de voz en tiempo real para Android, como módulo de **Vector (LSPosed)
 - **26 voces**: hombre, mujer, niño, niña, bebé, robot, hacker, cíborg, monstruo, alien, fantasma, radio, megáfono, cueva…
 - **Se adapta a ti**: mide tu tono y ajusta las voces de personas para que suenen bien seas quien seas.
 - **Estudio de voces**: 30 controles que oyes al instante, botón «Sorpréndeme» y voces que se comparten con un código de texto.
+- **Panel de sonidos**: añade tus audios desde Descargas, varios a la vez, y suenan por el micrófono mientras hablas. Incluye 9 sonidos hechos desde cero.
 - **Un interruptor por app**: con KernelSU, activa WhatsApp, Discord o Telegram sin salir de VoiceDroid.
 - **Una voz distinta en cada app**, o tu voz real donde quieras.
 - **Cambia en mitad de una llamada**, también desde los ajustes rápidos.
@@ -50,7 +52,7 @@ La voz se retrasa unos 40 ms cuando cambia el tono.
 | **Todo lo que hace dentro de otras apps** | [`HookEntry.kt`](app/src/main/java/io/github/waosashley/voicedroid/hook/HookEntry.kt) y [`hooks.cpp`](app/src/main/cpp/hooks.cpp): solo modifica el audio del micrófono, en memoria, y solo en las apps que tú elijas. |
 | **El APK sale de este código** | GitHub lo compila a la vista de todos en la pestaña *Actions* y publica su SHA-256. |
 
-Sin anuncios, sin rastreadores, sin cuentas. Tu voz nunca se guarda.
+Sin anuncios, sin rastreadores, sin cuentas. Tu voz nunca se guarda, y los sonidos que añades se quedan en tu teléfono.
 
 Por favor, no la uses para engañar, suplantar o acosar a nadie.
 
@@ -75,6 +77,7 @@ Para publicar una versión, guarda tu clave en los secretos del repositorio (`KE
 Real-time voice changer for Android, as a **Vector (LSPosed)** module. Free, open source and **without Internet permission**. The app is available in English and Spanish.
 
 - 26 voices that adapt to your own pitch, plus a studio to create and share yours.
+- A soundboard: import your own clips and play them over the microphone.
 - Turn apps on and off from VoiceDroid itself (needs root, e.g. KernelSU). A different voice per app, switchable mid-call.
 - Works with apps that record through `AudioRecord`, AAudio/Oboe or OpenSL ES. It cannot change regular phone calls or apps that use `MediaRecorder`.
 - Without root you can still record yourself with any voice and share the audio.

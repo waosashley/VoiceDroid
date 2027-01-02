@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -24,7 +25,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import io.github.waosashley.voicedroid.audio.AudioLab
+import io.github.waosashley.voicedroid.audio.SoundBoard
 import io.github.waosashley.voicedroid.core.Voice
 import io.github.waosashley.voicedroid.core.VoiceParams
 import io.github.waosashley.voicedroid.data.Store
@@ -35,6 +38,7 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     val store by lazy { Store.get(this) }
     val lab by lazy { AudioLab(applicationContext) }
+    val sounds by lazy { SoundBoard.get(this) }
 
     var root by mutableStateOf<Root.Info?>(null); private set
     /** Apps in Vector's list for this module; null while unknown. */
@@ -56,17 +60,38 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         tab = savedInstanceState?.getInt("tab") ?: 0
         if (store.rootAllowed) checkRoot()
+        if (savedInstanceState == null) receive(intent)
         setContent { VoiceDroidTheme { Main() } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt("tab", tab) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); receive(intent) }
+
+    /** "Share → VoiceDroid" from a file manager or a browser. */
+    private fun receive(i: Intent) {
+        val uris = when (i.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        tab = 2
+        importSounds(uris)
+    }
+
+    fun importSounds(uris: List<Uri>) {
+        if (uris.isNotEmpty()) sounds.import(uris) { added, failed ->
+            toast(getString(R.string.sounds_added, added) + if (failed > 0) " " + getString(R.string.sounds_failed, failed) else "")
+        }
+    }
+
     override fun onStart() { super.onStart(); store.publish() }
-    override fun onStop() { super.onStop(); lab.stop() }
+    override fun onStop() { super.onStop(); lab.stop(); sounds.stopLocal() }
 
     @Composable
     private fun Main() {
         val tabs = listOf(
             R.string.tab_voices to R.drawable.ic_voice, R.string.tab_studio to R.drawable.ic_studio,
+            R.string.tab_sounds to R.drawable.ic_sounds,
             R.string.tab_apps to R.drawable.ic_apps, R.string.tab_help to R.drawable.ic_help,
         )
         BackHandler(tab != 0) { go(0) }
@@ -82,7 +107,8 @@ class MainActivity : ComponentActivity() {
                 when (tab) {
                     0 -> VoicesScreen(this@MainActivity)
                     1 -> StudioScreen(this@MainActivity)
-                    2 -> AppsScreen(this@MainActivity)
+                    2 -> SoundsScreen(this@MainActivity)
+                    TAB_APPS -> AppsScreen(this@MainActivity)
                     else -> HelpScreen(this@MainActivity)
                 }
             }
@@ -151,4 +177,9 @@ class MainActivity : ComponentActivity() {
     }
 
     fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+
+    companion object {
+        const val TAB_APPS = 3
+        const val TAB_HELP = 4
+    }
 }

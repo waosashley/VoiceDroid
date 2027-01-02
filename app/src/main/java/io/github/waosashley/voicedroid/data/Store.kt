@@ -22,7 +22,7 @@ data class AppStatus(val hooks: Int, val frames: Long, val seenAt: Long)
 
 /** The user's settings. Main thread only; writing the bridge file happens in the background. */
 class Store private constructor(private val context: Context) {
-    private val prefs: SharedPreferences = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+    private val prefs: SettingsFile = SettingsFile.open(context)
     private val io = Executors.newSingleThreadExecutor()
 
     val presets: List<Voice> = Presets.all.map { it.toVoice(context) }
@@ -105,7 +105,7 @@ class Store private constructor(private val context: Context) {
         context.getSharedPreferences(BridgeConfig.PREFS, Context.MODE_PRIVATE)
     }
 
-    private fun save(change: SharedPreferences.Editor.() -> Unit) { prefs.edit { change() }; publish() }
+    private fun save(change: SettingsFile.() -> Unit) { prefs.edit { change() }; publish() }
 
     private fun writeCustom() = save { putString("custom", JSONArray().also { a -> custom.forEach { a.put(it.toJson()) } }.toString()) }
 

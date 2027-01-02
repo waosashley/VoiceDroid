@@ -25,6 +25,15 @@ JNI(jint, installHooks)(JNIEnv*, jclass) { return hooks::install(); }
 
 JNI(void, configure)(JNIEnv* env, jclass, jboolean on, jfloatArray params) { live::configure(on, readParams(env, params)); }
 
+JNI(jboolean, playSound)(JNIEnv* env, jclass, jstring path, jfloat gain) {
+    const char* p = path ? env->GetStringUTFChars(path, nullptr) : nullptr;
+    if (!p) return JNI_FALSE;
+    bool ok = live::playSound(p, gain);
+    env->ReleaseStringUTFChars(path, p);
+    return ok;
+}
+JNI(void, stopSound)(JNIEnv*, jclass) { live::stopSound(); }
+
 JNI(jlong, framesProcessed)(JNIEnv*, jclass, jint path) {
     return path >= 0 && path < live::kPathCount ? live::framesByPath[path].load() : 0;
 }

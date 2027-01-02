@@ -29,6 +29,12 @@ class BridgeConfig(
         const val PREFS = "bridge"
         const val KEY = "config"
         const val ACTION_SYNC = "io.github.waosashley.voicedroid.SYNC"
+        /** Plays [EXTRA_SOUND] over the microphone, or stops if there is none. */
+        const val ACTION_SOUND = "io.github.waosashley.voicedroid.SOUND"
+        const val EXTRA_SOUND = "sound"
+        const val EXTRA_GAIN = "gain"
+        fun isSoundId(id: String) = Regex("[a-z0-9]{1,32}").matches(id)
+        fun soundFile(id: String) = "sound_$id.pcm"
         const val PERMISSION = "io.github.waosashley.voicedroid.permission.CONTROL"
         const val EXTRA_REPLY = "reply"
 

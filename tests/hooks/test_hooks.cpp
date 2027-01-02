@@ -4,6 +4,8 @@
 #include <aaudio/AAudio.h>
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
+#include <unistd.h>
 #include <vector>
 #include "hooks.h"
 #include "live.h"
@@ -63,6 +65,27 @@ int main() {
     CHECK(near(hz(record(eng, false, 100)), 200), "OpenSL player untouched");
     SLObjectItf eo2; slCreateEngine(&eo2, 0, nullptr, 0, nullptr, nullptr); (*eo2)->GetInterface(eo2, SL_IID_ENGINE, &eng); (*eo2)->GetInterface(eo2, SL_IID_ENGINE, &eng);
     CHECK(near(hz(record(eng, true, 100)), want), "second engine changed too"); (*eo2)->Destroy(eo2); (*eo)->Destroy(eo);
+
+    // Soundboard: 600 Hz for one second, over a microphone that hears 200 Hz.
+    const char* file = "/tmp/vd_test_sound.pcm";
+    { FILE* f = fopen(file, "wb"); for (int i = 0; i < 48000; i++) { int16_t v = 20000 * std::sin(2 * M_PI * 600 * i / 48000); fwrite(&v, 2, 1, f); } fclose(f); }
+    auto amp = [](const V& x, float f, int rate, size_t a, size_t n) { double re = 0, im = 0; for (size_t i = a; i < a + n; i++) { re += x[i] * std::cos(2 * M_PI * f * i / rate); im += x[i] * std::sin(2 * M_PI * f * i / rate); } return 2 * std::sqrt(re * re + im * im) / n; };
+    live::configure(false, p);
+    for (int rate : {8000, 16000, 44100, 48000}) {
+        live::Stream st(rate, 2, live::kJava); V mono(rate * 2); std::vector<int16_t> b(rate / 50 * 2);
+        live::playSound(file, 0.5f);
+        for (int o = 0; o + rate / 50 <= (int)mono.size(); o += rate / 50) {
+            for (int i = 0; i < rate / 50; i++) b[2 * i] = b[2 * i + 1] = std::lrint(6000 * std::sin(2 * M_PI * 200 * (o + i) / rate));
+            st.process(b.data(), b.size() * 2, live::kPcm16);
+            for (int i = 0; i < rate / 50; i++) { mono[o + i] = b[2 * i] / 32768.f; if (b[2 * i] != b[2 * i + 1]) bad++; }
+        }
+        size_t h = rate / 2; double during = amp(mono, 600, rate, rate / 4, h), after = amp(mono, 600, rate, rate + rate / 4, h), mic = amp(mono, 200, rate, rate / 4, h);
+        CHECK(std::fabs(during - 0.305) < 0.02 && after < 0.002 && std::fabs(mic - 0.183) < 0.01, "sound is mixed with the microphone, right pitch and length, voice off");
+    }
+    { live::Stream st(48000, 1, live::kJava); V x(4800, 0.f); live::playSound(file, 1); st.process(x.data(), x.size() * 4, live::kFloat); live::stopSound(); std::fill(x.begin(), x.end(), 0.f); st.process(x.data(), x.size() * 4, live::kFloat); float m = 0; for (float v : x) m = std::max(m, std::fabs(v)); CHECK(m == 0, "stop is immediate"); }
+    { live::playSound(file, 1); usleep(1100000); live::Stream st(48000, 1, live::kJava); V x(4800, 0.f); st.process(x.data(), x.size() * 4, live::kFloat); float m = 0; for (float v : x) m = std::max(m, std::fabs(v)); CHECK(m == 0, "a recording started later does not get an old sound"); }
+    CHECK(!live::playSound("/nonexistent", 1), "missing file is refused");
+    remove(file);
     CHECK(live::framesByPath[live::kAAudio] > 0 && live::framesByPath[live::kOpenSL] > 0, "usage counters move");
     puts(bad ? "FAILED" : "ALL OK"); return bad != 0;
 }

@@ -55,7 +55,7 @@ fun VoicesScreen(a: MainActivity) {
             Panel(border = Amber) {
                 Title(stringResource(R.string.not_active_title))
                 Note(stringResource(R.string.not_active_text))
-                Button({ a.go(3) }) { Text(stringResource(R.string.set_up)) }
+                Button({ a.go(MainActivity.TAB_HELP) }) { Text(stringResource(R.string.set_up)) }
             }
         }
         item("test", full) { TestCard(a, s.current.id, s.params(s.current), s.current.name) }

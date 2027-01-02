@@ -34,7 +34,7 @@ fun HelpScreen(a: MainActivity) = Column(
         if (!ModuleStatus.active) Note(stringResource(R.string.step_module_help))
         Buttons {
             Button({ a.checkRoot() }, enabled = !a.checkingRoot) { Text(stringResource(if (a.checkingRoot) R.string.checking else R.string.connect_root)) }
-            OutlinedButton({ a.go(2) }) { Text(stringResource(R.string.choose_apps)) }
+            OutlinedButton({ a.go(MainActivity.TAB_APPS) }) { Text(stringResource(R.string.choose_apps)) }
             if (!ModuleStatus.active) OutlinedButton({ a.restart() }) { Text(stringResource(R.string.restart)) }
         }
         if (r?.granted == false) Note(stringResource(R.string.root_denied), Amber)

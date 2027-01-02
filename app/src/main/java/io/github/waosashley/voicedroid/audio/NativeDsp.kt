@@ -17,6 +17,9 @@ object NativeDsp {
     // Inside hooked apps
     @JvmStatic external fun installHooks(): Int
     @JvmStatic external fun configure(enabled: Boolean, params: FloatArray)
+    /** [path]: raw 16-bit mono 48 kHz. Loads the whole file, so not on the main thread. */
+    @JvmStatic external fun playSound(path: String, gain: Float): Boolean
+    @JvmStatic external fun stopSound()
     @JvmStatic external fun framesProcessed(path: Int): Long
     @JvmStatic external fun streamCreate(sampleRate: Int, channels: Int): Long
     @JvmStatic external fun streamDestroy(handle: Long)
