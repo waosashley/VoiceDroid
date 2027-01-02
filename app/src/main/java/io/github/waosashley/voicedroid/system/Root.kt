@@ -10,6 +10,7 @@ import kotlin.concurrent.thread
  *  - look at which root manager and Xposed framework are installed;
  *  - add or remove an app in Vector's list for this module, with Vector's own command line tool;
  *  - restart an app, so that it picks the module up;
+ *  - when the user turns the floating button on, allow VoiceDroid to draw over other apps;
  *  - when the user taps "Add from Downloads", list the audio files of that folder and read the
  *    chosen ones. It never changes or deletes anything there.
  */
@@ -81,6 +82,8 @@ object Root {
 
     fun restart(pkg: String): Result =
         if (packagePattern.matches(pkg)) run("am force-stop --user $user $pkg") else Result(false, "bad package name")
+
+    fun allowOverlay() = run("appops set --user $user ${BuildConfig.APPLICATION_ID} SYSTEM_ALERT_WINDOW allow")
 
     class AudioFile(val path: String, val size: Long) { val name get() = path.substringAfterLast('/') }
 

@@ -198,4 +198,11 @@
     <string name="downloads_nothing_new">All the audio in Downloads is already here.</string>
     <string name="select_all">Select all</string>
     <string name="select_none">Select none</string>
+    <string name="floating">Floating button</string>
+    <string name="floating_on">Floating button on</string>
+    <string name="floating_tap_remove">Tap to remove it</string>
+    <string name="floating_remove">Remove</string>
+    <string name="floating_shrink">Minimize</string>
+    <string name="floating_permission">Allow VoiceDroid to display over other apps and come back.</string>
+    <string name="st_recorder">It also records in a way that cannot be changed yet</string>
 </resources>

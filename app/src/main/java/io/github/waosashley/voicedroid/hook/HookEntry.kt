@@ -54,6 +54,7 @@ class HookEntry : IXposedHookLoadPackage {
             hookAudioRecord()
             nativeHooks = NativeDsp.installHooks()
             hookApplicationStart()
+            watchMediaRecorder()
         } catch (t: Throwable) {
             // Whatever goes wrong, the app must keep working with its normal microphone.
             XposedBridge.log("VoiceDroid: not active in $packageName")
@@ -119,6 +120,13 @@ class HookEntry : IXposedHookLoadPackage {
         })
     }
 
+    /** Recordings made by Android on the app's behalf never pass through here: at least say so. */
+    private fun watchMediaRecorder() = runCatching {
+        XposedHelpers.findAndHookMethod(MediaRecorder::class.java, "setAudioSource", Int::class.javaPrimitiveType, object : XC_MethodHook() {
+            override fun afterHookedMethod(param: MethodHookParam) { if (!param.hasThrowable()) recorders++ }
+        })
+    }.onFailure(XposedBridge::log)
+
     private inline fun afterRead(vararg types: Class<*>, crossinline change: (XC_MethodHook.MethodHookParam, Int) -> Unit) {
         XposedHelpers.findAndHookMethod(AudioRecord::class.java, "read", *types, object : XC_MethodHook() {
             override fun afterHookedMethod(param: MethodHookParam) {
@@ -159,6 +167,7 @@ class HookEntry : IXposedHookLoadPackage {
                     .putExtra(StatusReceiver.PACKAGE, packageName)
                     .putExtra(StatusReceiver.PROCESS, processName)
                     .putExtra(StatusReceiver.HOOKS, nativeHooks)
+                    .putExtra(StatusReceiver.RECORDERS, recorders)
                     .putExtra(StatusReceiver.FRAMES, LongArray(3) { NativeDsp.framesProcessed(it) }))
             }
         }
@@ -171,6 +180,7 @@ class HookEntry : IXposedHookLoadPackage {
         private var packageName = ""
         private var processName = ""
         private var nativeHooks = 0
+        @Volatile private var recorders = 0
         @Volatile private var active = false
         /** Until when the soundboard may have something to say; the exact end is up to the native side. */
         @Volatile private var soundUntil = 0L

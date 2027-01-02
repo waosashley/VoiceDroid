@@ -74,5 +74,5 @@ private fun report(a: MainActivity) = buildString {
     appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, ${Build.SUPPORTED_ABIS.joinToString()}")
     appendLine("Module active: ${ModuleStatus.active}, voice on: ${a.store.enabled}, voice: ${a.store.currentId}")
     a.root?.let { appendLine("Root: ${it.granted} ${it.manager} | Zygisk: ${it.zygisk} | Framework: ${it.framework} | CLI: ${it.hasCli}") }
-    a.store.status.forEach { (k, v) -> appendLine("$k hooks=${v.hooks} frames=${v.frames}") }
+    a.store.status.forEach { (k, v) -> appendLine("$k hooks=${v.hooks} frames=${v.frames} mediaRecorder=${v.recorders}") }
 }

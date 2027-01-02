@@ -13,13 +13,15 @@ class StatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pkg = intent.getStringExtra(PACKAGE)?.take(200) ?: return
         val process = intent.getStringExtra(PROCESS)?.take(200) ?: pkg
-        Store.get(context).onStatus(pkg, process, intent.getIntExtra(HOOKS, 0), intent.getLongArrayExtra(FRAMES)?.sum() ?: 0)
+        Store.get(context).onStatus(pkg, process, intent.getIntExtra(HOOKS, 0), intent.getLongArrayExtra(FRAMES)?.sum() ?: 0, intent.getIntExtra(RECORDERS, 0))
     }
 
     companion object {
         const val PACKAGE = "pkg"
         const val PROCESS = "process"
         const val HOOKS = "hooks"
+        /** How many times the app has used MediaRecorder, which cannot be changed yet. */
+        const val RECORDERS = "recorders"
         const val FRAMES = "frames"
 
         /** Tells the hooked apps to read the settings again, and asks them to say hello. */

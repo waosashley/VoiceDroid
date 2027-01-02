@@ -6,19 +6,26 @@ import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import io.github.waosashley.voicedroid.core.BridgeConfig
 import io.github.waosashley.voicedroid.core.Param
 import io.github.waosashley.voicedroid.core.Presets
 import io.github.waosashley.voicedroid.data.SettingsFile
+import io.github.waosashley.voicedroid.system.FloatingButton
 import io.github.waosashley.voicedroid.system.ModuleStatus
 import io.github.waosashley.voicedroid.system.Root
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowSettings
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -36,8 +43,11 @@ class ScreensTest {
         rule.runOnUiThread { shoot(name) }
     }
 
-    private fun shoot(name: String) {
-        val v = rule.activity.window.decorView
+    private fun shoot(name: String, v: View = rule.activity.window.decorView) {
+        if (v !== rule.activity.window.decorView) {   // the floating window, which nobody lays out here
+            v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+        }
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -131,6 +141,35 @@ class ScreensTest {
             assertFalse(File(dir, BridgeConfig.soundFile(first.id)).exists())
             assertTrue(dir.listFiles()!!.all { it.length() in 1000..6_000_000 })
         } finally { ModuleStatus.sharedDir = null }
+    }
+
+    @Test fun floatingButton() {
+        val a = rule.activity
+        val b = a.sounds
+        rule.waitUntil(30000) { shadowOf(Looper.getMainLooper()).idle(); !b.busy }
+        ShadowSettings.setCanDrawOverlays(true)
+        val service = Robolectric.buildService(FloatingButton::class.java, Intent(a, FloatingButton::class.java)).create().startCommand(0, 1)
+        rule.runOnUiThread {
+            val f = service.get()
+            assertTrue(FloatingButton.running)
+            f.root!!.getChildAt(0).performClick()   // opens
+            fun find(v: View, t: String): View? = if (v is TextView && v.text.contains(t)) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it), t) } }
+            find(f.root!!, "Robot")!!.performClick()
+            assertEquals("robot", a.store.currentId); assertTrue(a.store.enabled)
+            find(f.root!!, "Mi voz real")!!.performClick()
+            assertFalse(a.store.enabled)
+            find(f.root!!, "Hacker")!!.performClick()
+            shadowOf(a.application).clearBroadcastIntents()
+            b.listen = false
+            find(f.root!!, "Bocina")!!.performClick()
+            val sent = shadowOf(a.application).broadcastIntents.single { it.action == BridgeConfig.ACTION_SOUND }
+            assertEquals(b.list.first { it.name == "Bocina" }.id, sent.getStringExtra(BridgeConfig.EXTRA_SOUND))
+            shoot("6-flotante", f.root!!)
+            find(f.root!!, "—")!!.performClick()
+            assertNull(find(f.root!!, "Bocina"))
+        }
+        service.destroy()
+        assertFalse(FloatingButton.running)
     }
 
     @Test fun presetIdsAreUnique() = assertEquals(Presets.all.size, Presets.all.map { it.id }.toSet().size)

@@ -198,4 +198,11 @@
     <string name="downloads_nothing_new">Ya tienes todos los audios de Descargas.</string>
     <string name="select_all">Marcar todos</string>
     <string name="select_none">Desmarcar todos</string>
+    <string name="floating">Botón flotante</string>
+    <string name="floating_on">Botón flotante activado</string>
+    <string name="floating_tap_remove">Toca para quitarlo</string>
+    <string name="floating_remove">Quitar</string>
+    <string name="floating_shrink">Minimizar</string>
+    <string name="floating_permission">Permite que VoiceDroid se muestre sobre otras apps y vuelve.</string>
+    <string name="st_recorder">También graba de una forma que aún no se puede cambiar</string>
 </resources>

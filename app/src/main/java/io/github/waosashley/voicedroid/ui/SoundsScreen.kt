@@ -33,6 +33,7 @@ import io.github.waosashley.voicedroid.R
 import io.github.waosashley.voicedroid.audio.Sound
 import io.github.waosashley.voicedroid.audio.SoundBoard
 import io.github.waosashley.voicedroid.core.Voice
+import io.github.waosashley.voicedroid.system.FloatingButton
 
 /** The system file picker, with multiple selection and starting in Downloads. */
 private class PickSounds : ActivityResultContracts.OpenMultipleDocuments() {
@@ -59,6 +60,7 @@ fun SoundsScreen(a: MainActivity) {
                     Button({ a.scanDownloads() }, enabled = !board.busy && !a.scanning) { Text("⚡ " + stringResource(if (a.scanning) R.string.checking else R.string.downloads_add)) }
                     OutlinedButton({ pick.launch(arrayOf("audio/*", "application/ogg")) }, enabled = !board.busy) { Text("📂 " + stringResource(R.string.sounds_import)) }
                     OutlinedButton({ board.stop() }) { Text("⏹ " + stringResource(R.string.stop_all)) }
+                    FilterChip(FloatingButton.running, { a.toggleFloating() }, { Text("🔘 " + stringResource(R.string.floating)) })
                     FilterChip(board.listen, { board.listen = !board.listen }, { Text("🎧 " + stringResource(R.string.sounds_listen)) })
                     FilterChip(editing, { editing = !editing }, { Text("✏️ " + stringResource(R.string.sounds_edit)) })
                 }

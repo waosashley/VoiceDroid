@@ -107,6 +107,7 @@ fun AppsScreen(a: MainActivity) {
                             else -> stringResource(R.string.st_off) to MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+                        if (alive && status!!.recorders > 0) Text(stringResource(R.string.st_recorder), style = MaterialTheme.typography.bodySmall, color = Amber)
                         s.appVoices[app.pkg]?.let { id ->
                             Text(if (id == Store.ORIGINAL) stringResource(R.string.my_real_voice) else s.find(id)?.let { "${it.emoji} ${it.name}" }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Cyan)
                         }

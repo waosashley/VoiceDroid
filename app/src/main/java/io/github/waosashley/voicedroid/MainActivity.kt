@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -31,6 +32,7 @@ import io.github.waosashley.voicedroid.audio.SoundBoard
 import io.github.waosashley.voicedroid.core.Voice
 import io.github.waosashley.voicedroid.core.VoiceParams
 import io.github.waosashley.voicedroid.data.Store
+import io.github.waosashley.voicedroid.system.FloatingButton
 import io.github.waosashley.voicedroid.system.Root
 import io.github.waosashley.voicedroid.ui.*
 import kotlin.concurrent.thread
@@ -107,12 +109,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var wantsFloating = false
+
+    fun toggleFloating() {
+        if (FloatingButton.running) return FloatingButton.stop(this)
+        if (Settings.canDrawOverlays(this)) return FloatingButton.start(this)
+        // Android 15 makes this permission hard to reach for apps from outside Google Play.
+        thread {
+            if (store.rootAllowed) Root.allowOverlay()
+            runOnUiThread {
+                if (Settings.canDrawOverlays(this)) FloatingButton.start(this)
+                else {
+                    wantsFloating = true
+                    toast(getString(R.string.floating_permission))
+                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null))) }
+                }
+            }
+        }
+    }
+
     fun addDownloads(files: List<Root.AudioFile>) {
         downloads = null
         if (files.isNotEmpty()) sounds.importDownloads(files, ::reportImport)
     }
 
     override fun onStart() { super.onStart(); store.publish() }
+    override fun onResume() {
+        super.onResume()
+        if (wantsFloating && Settings.canDrawOverlays(this)) FloatingButton.start(this)
+        wantsFloating = false
+    }
     override fun onStop() { super.onStop(); lab.stop(); sounds.stopLocal() }
 
     @Composable

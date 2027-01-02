@@ -112,7 +112,7 @@ class SoundBoard private constructor(private val context: Context) {
                 Triple(R.string.snd_rimshot, "🥁", SoundMaker::rimshot), Triple(R.string.snd_applause, "👏", SoundMaker::applause),
                 Triple(R.string.snd_tada, "🎉", SoundMaker::tada), Triple(R.string.snd_error, "❌", SoundMaker::error),
                 Triple(R.string.snd_laser, "🔫", SoundMaker::laser), Triple(R.string.snd_crickets, "🦗", SoundMaker::crickets),
-                Triple(R.string.snd_boing, "🪀", SoundMaker::boing),
+                Triple(R.string.snd_boing, "🐸", SoundMaker::boing),
             ).mapNotNull { (name, emoji, make) ->
                 runCatching { Sound(newId(), context.getString(name), emoji, 0.7f).also { save(it.id, make()) } }.getOrNull()   // storage full
             }

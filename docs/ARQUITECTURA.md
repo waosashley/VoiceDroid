@@ -28,6 +28,7 @@ Los hooks nativos usan la interfaz `native_init` de Vector. Si alguno no se pued
 - **Respuesta**: un `PendingIntent` con el que cada app dice qué hooks tiene y cuánto audio ha procesado. Es solo informativo.
 
 - **Sonidos**: la app los guarda ya descodificados y los copia a la carpeta que Vector comparte con las apps elegidas. Un broadcast con el mismo permiso de firma dice cuál tocar, y `live.cpp` lo mezcla con el micrófono. Si nadie está grabando, se descarta.
+- **Botón flotante**: `FloatingButton.kt` solo dibuja su propia ventana. No usa accesibilidad ni puede leer la pantalla.
 - **Ajustes propios**: en `files/settings.json` y no en `SharedPreferences`, porque Vector traslada esa carpeta a un sitio compartido al activar el módulo.
 
 ## Añadir cosas

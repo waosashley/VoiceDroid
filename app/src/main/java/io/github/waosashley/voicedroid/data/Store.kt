@@ -18,7 +18,7 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.Executors
 
-data class AppStatus(val hooks: Int, val frames: Long, val seenAt: Long)
+data class AppStatus(val hooks: Int, val frames: Long, val seenAt: Long, val recorders: Int = 0)
 
 /** The user's settings. Main thread only; writing the bridge file happens in the background. */
 class Store private constructor(private val context: Context) {
@@ -77,11 +77,11 @@ class Store private constructor(private val context: Context) {
         writeCustom()
     }
 
-    fun onStatus(pkg: String, process: String, hooks: Int, frames: Long) {
-        status["$pkg|$process"] = AppStatus(hooks, frames, System.currentTimeMillis())
+    fun onStatus(pkg: String, process: String, hooks: Int, frames: Long, recorders: Int) {
+        status["$pkg|$process"] = AppStatus(hooks, frames, System.currentTimeMillis(), recorders)
     }
     fun statusOf(pkg: String) = status.filterKeys { it.substringBefore('|') == pkg }.values
-        .takeIf { it.isNotEmpty() }?.let { l -> AppStatus(l.fold(0) { a, s -> a or s.hooks }, l.sumOf { it.frames }, l.maxOf { it.seenAt }) }
+        .takeIf { it.isNotEmpty() }?.let { l -> AppStatus(l.fold(0) { a, s -> a or s.hooks }, l.sumOf { it.frames }, l.maxOf { it.seenAt }, l.sumOf { it.recorders }) }
 
     /** Writes the file the hooked apps read, then tells them to look at it. */
     fun publish() {
