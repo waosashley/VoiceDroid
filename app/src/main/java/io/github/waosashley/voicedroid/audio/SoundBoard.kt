@@ -20,6 +20,7 @@ import io.github.waosashley.voicedroid.R
 import io.github.waosashley.voicedroid.core.BridgeConfig
 import io.github.waosashley.voicedroid.core.Voice
 import io.github.waosashley.voicedroid.system.ModuleStatus
+import io.github.waosashley.voicedroid.system.Root
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -29,7 +30,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
-data class Sound(val id: String, val name: String, val emoji: String, val gain: Float)
+data class Sound(val id: String, val name: String, val emoji: String, val gain: Float, /** File it came from, to avoid adding it twice. */ val source: String = "")
 
 /**
  * The soundboard. Clips are stored decoded (16-bit mono 48 kHz) in the app's private folder, and
@@ -67,18 +68,39 @@ class SoundBoard private constructor(private val context: Context) {
     }
 
     /** [done] gets how many were added and how many could not be read. */
-    fun import(uris: List<Uri>, done: (Int, Int) -> Unit) {
+    fun import(uris: List<Uri>, done: (Int, Int) -> Unit) =
+        add(uris.size, done) { uris.take(MAX_AT_ONCE).map { Clip(it, displayName(it)) } }
+
+    private data class Clip(val uri: Uri, val fileName: String, val source: String = "")
+
+    fun isNew(f: Root.AudioFile) = list.none { it.source == key(f) }
+    private fun key(f: Root.AudioFile) = "${f.name}|${f.size}"
+
+    /** Reads [files] with root into the cache, adds them and cleans up. */
+    fun importDownloads(files: List<Root.AudioFile>, done: (Int, Int) -> Unit) {
+        val temp = File(context.cacheDir, "downloads")
+        add(files.size, { a, f -> io.execute { temp.deleteRecursively() }; done(a, f) }) {
+            temp.deleteRecursively()
+            temp.mkdirs()
+            val pairs = files.take(MAX_AT_ONCE).mapIndexed { i, f -> f to File(temp, "$i").apply { createNewFile() } }
+            // In groups, so that a big folder does not run into the time limit.
+            pairs.chunked(10).forEach { Root.read(it) }
+            pairs.map { (f, copy) -> Clip(Uri.fromFile(copy), f.name, key(f)) }
+        }
+    }
+
+    private fun add(total: Int, done: (Int, Int) -> Unit, clips: () -> List<Clip>) {
         busy = true
         io.execute {
-            val added = uris.take(MAX_AT_ONCE).mapNotNull { uri ->
+            val added = runCatching(clips).getOrDefault(emptyList()).mapNotNull { (uri, fileName, source) ->
                 runCatching {
-                    val s = Sound(newId(), nameOf(uri), "🔊", 1f)
+                    val s = Sound(newId(), title(fileName), "🔊", 1f, source)
                     save(s.id, decode(uri))
                     s
                 }.getOrNull()
             }
             share(added.map { it.id })
-            main.post { list = added + list; write(); busy = false; done(added.size, uris.size - added.size) }
+            main.post { list = added + list; write(); busy = false; done(added.size, total - added.size) }
         }
     }
 
@@ -150,12 +172,12 @@ class SoundBoard private constructor(private val context: Context) {
         }
     }
 
-    private fun nameOf(uri: Uri): String {
-        val raw = runCatching {
+    private fun displayName(uri: Uri): String =
+        runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         }.getOrNull() ?: uri.lastPathSegment.orEmpty()
-        return Voice.cleanName(raw.substringAfterLast('/').substringBeforeLast('.').replace('_', ' ').replace('-', ' ')).ifEmpty { "♪" }
-    }
+
+    private fun title(fileName: String) = Voice.cleanName(fileName.substringAfterLast('/').substringBeforeLast('.').replace('_', ' ').replace('-', ' ')).ifEmpty { "♪" }
 
     /** Anything Android can play (MP3, M4A, OGG, WAV...) to mono 48 kHz, up to [MAX_SECONDS]. */
     private fun decode(uri: Uri): ShortArray {
@@ -218,18 +240,18 @@ class SoundBoard private constructor(private val context: Context) {
 
     private fun read(): List<Sound> = runCatching {
         val a = JSONArray(index.readText())
-        List(a.length()) { a.getJSONObject(it) }.map { Sound(it.getString("id"), it.getString("n"), it.getString("e"), it.getDouble("g").toFloat()) }
+        List(a.length()) { a.getJSONObject(it) }.map { Sound(it.getString("id"), it.getString("n"), it.getString("e"), it.getDouble("g").toFloat(), it.optString("s")) }
             .filter { BridgeConfig.isSoundId(it.id) }
     }.getOrDefault(emptyList())
 
     private fun write() {
-        val json = JSONArray().also { a -> list.forEach { a.put(JSONObject().put("id", it.id).put("n", it.name).put("e", it.emoji).put("g", it.gain.toDouble())) } }.toString()
+        val json = JSONArray().also { a -> list.forEach { a.put(JSONObject().put("id", it.id).put("n", it.name).put("e", it.emoji).put("g", it.gain.toDouble()).put("s", it.source)) } }.toString()
         io.execute { runCatching { index.writeText(json) } }
     }
 
     companion object {
         const val MAX_SECONDS = 60
-        private const val MAX_AT_ONCE = 100
+        const val MAX_AT_ONCE = 100
 
         internal fun convert(mono: FloatArray, n: Int, rate: Int): ShortArray {
             val count = (minOf(n.toLong(), rate.toLong() * MAX_SECONDS) * SoundMaker.RATE / rate).toInt()

@@ -79,9 +79,37 @@ class MainActivity : ComponentActivity() {
     }
 
     fun importSounds(uris: List<Uri>) {
-        if (uris.isNotEmpty()) sounds.import(uris) { added, failed ->
-            toast(getString(R.string.sounds_added, added) + if (failed > 0) " " + getString(R.string.sounds_failed, failed) else "")
+        if (uris.isNotEmpty()) sounds.import(uris, ::reportImport)
+    }
+
+    private fun reportImport(added: Int, failed: Int) =
+        toast(getString(R.string.sounds_added, added) + if (failed > 0) " " + getString(R.string.sounds_failed, failed) else "")
+
+    /** New audio files found in Downloads, waiting for the user to confirm. */
+    var downloads by mutableStateOf<List<Root.AudioFile>?>(null)
+    var scanning by mutableStateOf(false); private set
+
+    fun scanDownloads() {
+        if (scanning) return
+        scanning = true
+        thread {
+            val found = Root.downloads()
+            runOnUiThread {
+                scanning = false
+                if (found != null) store.rememberRoot(true)
+                val fresh = found?.filter(sounds::isNew)
+                when {
+                    fresh == null -> toast(getString(R.string.root_denied))
+                    fresh.isEmpty() -> toast(getString(if (found.isEmpty()) R.string.downloads_empty else R.string.downloads_nothing_new))
+                    else -> downloads = fresh
+                }
+            }
         }
+    }
+
+    fun addDownloads(files: List<Root.AudioFile>) {
+        downloads = null
+        if (files.isNotEmpty()) sounds.importDownloads(files, ::reportImport)
     }
 
     override fun onStart() { super.onStart(); store.publish() }

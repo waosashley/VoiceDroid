@@ -10,7 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import io.github.waosashley.voicedroid.MainActivity
 import io.github.waosashley.voicedroid.R
 import io.github.waosashley.voicedroid.audio.Sound
+import io.github.waosashley.voicedroid.audio.SoundBoard
 import io.github.waosashley.voicedroid.core.Voice
 
 /** The system file picker, with multiple selection and starting in Downloads. */
@@ -51,7 +56,8 @@ fun SoundsScreen(a: MainActivity) {
                 Title(stringResource(R.string.sounds_title))
                 Note(stringResource(R.string.sounds_text))
                 Buttons {
-                    Button({ pick.launch(arrayOf("audio/*", "application/ogg")) }, enabled = !board.busy) { Text("📂 " + stringResource(R.string.sounds_import)) }
+                    Button({ a.scanDownloads() }, enabled = !board.busy && !a.scanning) { Text("⚡ " + stringResource(if (a.scanning) R.string.checking else R.string.downloads_add)) }
+                    OutlinedButton({ pick.launch(arrayOf("audio/*", "application/ogg")) }, enabled = !board.busy) { Text("📂 " + stringResource(R.string.sounds_import)) }
                     OutlinedButton({ board.stop() }) { Text("⏹ " + stringResource(R.string.stop_all)) }
                     FilterChip(board.listen, { board.listen = !board.listen }, { Text("🎧 " + stringResource(R.string.sounds_listen)) })
                     FilterChip(editing, { editing = !editing }, { Text("✏️ " + stringResource(R.string.sounds_edit)) })
@@ -73,6 +79,37 @@ fun SoundsScreen(a: MainActivity) {
                 Text(s.name, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+
+    a.downloads?.let { files ->
+        // Short clips come ticked; long files are most likely songs or recordings.
+        var chosen by remember(files) { mutableStateOf(files.filter { it.size < 2_000_000 }.take(SoundBoard.MAX_AT_ONCE).toSet()) }
+        AlertDialog(
+            { a.downloads = null },
+            { Button({ a.addDownloads(files.filter { it in chosen }) }, enabled = chosen.isNotEmpty()) { Text(stringResource(R.string.downloads_confirm, chosen.size)) } },
+            dismissButton = { TextButton({ a.downloads = null }) { Text(stringResource(R.string.cancel)) } },
+            title = { Text(stringResource(R.string.downloads_title)) },
+            text = {
+                Column {
+                    TextButton({ chosen = if (chosen.isEmpty()) files.take(SoundBoard.MAX_AT_ONCE).toSet() else emptySet() }) {
+                        Text(stringResource(if (chosen.isEmpty()) R.string.select_all else R.string.select_none))
+                    }
+                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                        items(files) { f ->
+                            val on = f in chosen
+                            Row(
+                                Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { chosen = if (it) (if (chosen.size < SoundBoard.MAX_AT_ONCE) chosen + f else chosen) else chosen - f }.padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(on, null)
+                                Text(f.name, Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (f.size < 1_000_000) "${maxOf(1, f.size / 1000)} KB" else "%.1f MB".format(f.size / 1e6), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+        )
     }
 
     change?.let { s ->

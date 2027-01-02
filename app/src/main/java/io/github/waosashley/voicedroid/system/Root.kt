@@ -1,6 +1,7 @@
 package io.github.waosashley.voicedroid.system
 
 import io.github.waosashley.voicedroid.BuildConfig
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -8,7 +9,9 @@ import kotlin.concurrent.thread
  * Everything VoiceDroid does with root, all of it in this file:
  *  - look at which root manager and Xposed framework are installed;
  *  - add or remove an app in Vector's list for this module, with Vector's own command line tool;
- *  - restart an app, so that it picks the module up.
+ *  - restart an app, so that it picks the module up;
+ *  - when the user taps "Add from Downloads", list the audio files of that folder and read the
+ *    chosen ones. It never changes or deletes anything there.
  */
 object Root {
     data class Info(val granted: Boolean, val manager: String = "", val framework: String = "", val hasCli: Boolean = false, val zygisk: String = "")
@@ -78,6 +81,37 @@ object Root {
 
     fun restart(pkg: String): Result =
         if (packagePattern.matches(pkg)) run("am force-stop --user $user $pkg") else Result(false, "bad package name")
+
+    class AudioFile(val path: String, val size: Long) { val name get() = path.substringAfterLast('/') }
+
+    /** Audio files in Downloads and its subfolders, or null without root. */
+    fun downloads(): List<AudioFile>? {
+        val r = run(listScript("/data/media/$user/Download"))
+        return if (r.ok) parseFiles(r.output) else null
+    }
+
+    /** Copies each file over an empty one that the app has already created, so the app stays its owner. */
+    fun read(files: List<Pair<AudioFile, File>>): Boolean = run(copyScript(files.map { (from, to) -> from.path to to.path })).ok
+
+    internal fun listScript(dir: String): String {
+        val names = AUDIO.joinToString(" -o ") { "-iname '*.$it'" }
+        return "cd ${quote(dir)} || exit 1\nfind ${quote(dir)} -maxdepth 4 -type f \\( $names \\) -size -40960 -exec stat -c '%s|%n' {} + 2>/dev/null\nexit 0"
+    }
+
+    internal fun parseFiles(output: String): List<AudioFile> = output.lines().mapNotNull { l ->
+        val m = Regex("^(\\d+)\\|(/.+)$").find(l) ?: return@mapNotNull null
+        AudioFile(m.groupValues[2], m.groupValues[1].toLong()).takeIf { f ->
+            f.size > 0 && !f.name.startsWith(".") && f.name.substringAfterLast('.').lowercase() in AUDIO
+        }
+    }.sortedBy { it.name.lowercase() }
+
+    internal fun copyScript(files: List<Pair<String, String>>) =
+        files.joinToString("\n") { (from, to) -> "cat ${quote(from)} > ${quote(to)} || true" }
+
+    /** File names can contain anything, including things a shell would run. */
+    private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+    private val AUDIO = listOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac", "amr", "3gp")
 
     /** Runs a script as root. Blocking: never call it from the main thread. */
     private fun run(script: String): Result = try {

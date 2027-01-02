@@ -171,7 +171,7 @@
     <string name="add_sound">VoiceDroid: añadir sonido</string>
     <string name="sounds_title">Panel de sonidos</string>
     <string name="sounds_text">Toca un sonido mientras hablas en una app que tengas encendida y los demás lo oirán.</string>
-    <string name="sounds_import">Añadir de mi teléfono</string>
+    <string name="sounds_import">Elegir archivos</string>
     <string name="sounds_import_hint">Puedes seleccionar varios a la vez. Cada uno puede durar hasta 60 segundos y se queda en tu teléfono.</string>
     <string name="sounds_listen">Oírlo yo también</string>
     <string name="sounds_importing">Añadiendo sonidos…</string>
@@ -191,4 +191,11 @@
     <string name="snd_crickets">Grillos</string>
     <string name="snd_tada">¡Tachán!</string>
     <string name="snd_boing">Boing</string>
+    <string name="downloads_add">Añadir de Descargas</string>
+    <string name="downloads_title">Audios en Descargas</string>
+    <string name="downloads_confirm">Añadir %1$d</string>
+    <string name="downloads_empty">No hay audios en Descargas.</string>
+    <string name="downloads_nothing_new">Ya tienes todos los audios de Descargas.</string>
+    <string name="select_all">Marcar todos</string>
+    <string name="select_none">Desmarcar todos</string>
 </resources>

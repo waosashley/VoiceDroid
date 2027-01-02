@@ -13,6 +13,7 @@ import io.github.waosashley.voicedroid.core.Param
 import io.github.waosashley.voicedroid.core.Presets
 import io.github.waosashley.voicedroid.data.SettingsFile
 import io.github.waosashley.voicedroid.system.ModuleStatus
+import io.github.waosashley.voicedroid.system.Root
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +61,11 @@ class ScreensTest {
         rule.waitUntil(30000) { !rule.activity.sounds.busy }
         rule.runOnIdle { assertEquals(9, rule.activity.sounds.list.size) }
         picture("5-sonidos")
+        rule.runOnUiThread { rule.activity.downloads = listOf(Root.AudioFile("/d/bruh.mp3", 40_000), Root.AudioFile("/d/airhorn.mp3", 90_000), Root.AudioFile("/d/cancion.mp3", 7_500_000)) }
+        rule.onNodeWithText("Añadir 2").assertExists()
+        rule.onNodeWithText("cancion.mp3").performClick()
+        rule.onNodeWithText("Añadir 3").assertExists()
+        rule.onNodeWithText("Cancelar").performClick()
 
         rule.onNodeWithText("Ayuda").performClick()
         rule.onNodeWithText("Puesta en marcha").assertExists()

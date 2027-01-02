@@ -171,7 +171,7 @@
     <string name="add_sound">VoiceDroid: add sound</string>
     <string name="sounds_title">Soundboard</string>
     <string name="sounds_text">Tap a sound while you talk in an app you have turned on, and the others will hear it.</string>
-    <string name="sounds_import">Add from my phone</string>
+    <string name="sounds_import">Choose files</string>
     <string name="sounds_import_hint">You can select several at once. Each one can last up to 60 seconds and stays on your phone.</string>
     <string name="sounds_listen">I hear it too</string>
     <string name="sounds_importing">Adding sounds…</string>
@@ -191,4 +191,11 @@
     <string name="snd_crickets">Crickets</string>
     <string name="snd_tada">Ta-da!</string>
     <string name="snd_boing">Boing</string>
+    <string name="downloads_add">Add from Downloads</string>
+    <string name="downloads_title">Audio in Downloads</string>
+    <string name="downloads_confirm">Add %1$d</string>
+    <string name="downloads_empty">There is no audio in Downloads.</string>
+    <string name="downloads_nothing_new">All the audio in Downloads is already here.</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
 </resources>

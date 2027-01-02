@@ -63,6 +63,26 @@ class CoreTest {
 
     private fun assertEquals(a: Int, b: Int, tolerance: Int) = assertTrue("$a vs $b", kotlin.math.abs(a - b) <= tolerance)
 
+    /** Runs the real scripts on a folder with names made to break a shell. */
+    @Test fun downloadsAreReadSafely() {
+        val dir = java.nio.file.Files.createTempDirectory("it's a test").toFile()
+        fun sh(s: String) = ProcessBuilder("sh").redirectErrorStream(true).start().run { outputStream.use { it.write((s + "\n").toByteArray()) }; inputStream.bufferedReader().readText().also { waitFor() } }
+        try {
+            val nasty = listOf("bruh.mp3", "¿Qué? ñ 😂.MP3", "a'; touch PWNED; '.ogg", "\$(touch PWNED).wav", "`touch PWNED`.m4a", "-rf.mp3", "dos  espacios \"x\".opus")
+            // Created by the shell: Java cannot write these names on a system without UTF-8.
+            fun q(t: String) = "'" + t.replace("'", "'\\''") + "'"
+            sh(nasty.joinToString("\n") { "printf %s ${q("audio:$it")} > ${q("${dir.path}/$it")}" })
+            File(dir, "memes").mkdirs(); File(dir, "memes/sub.mp3").writeText("sub")
+            File(dir, "foto.jpg").writeText("x"); File(dir, "vacio.mp3").writeText(""); File(dir, ".oculto.mp3").writeText("x")
+            val found = Root.parseFiles(sh(Root.listScript(dir.path)))
+            assertEquals((nasty + "sub.mp3").toSet(), found.map { it.name }.toSet())
+            val out = File(dir, "out").apply { mkdirs() }
+            sh(Root.copyScript(found.mapIndexed { i, f -> f.path to File(out, "$i").path }))
+            found.forEachIndexed { i, f -> assertEquals(if (f.name == "sub.mp3") "sub" else "audio:${f.name}", File(out, "$i").readText()); assertEquals(f.size, File(out, "$i").length()) }
+            assertFalse(dir.walk().any { it.name == "PWNED" } || File("PWNED").exists())
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun rootOutputIsUnderstood() {
         val i = Root.parse("uid=0\nsu=3.0.0:KernelSU\nksu=1\ncli=1\nmod=rezygisk|ReZygisk v1.0\nmod=zygisk_vector|Vector v2.2\n")
         assertTrue(i.granted && i.hasCli)
